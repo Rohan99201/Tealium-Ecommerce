@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Demo Store — Tealium Ecommerce QA</title>
+<style>
+  *{box-sizing:border-box;}
+  body{
+    font-family:Arial, Helvetica, sans-serif;
+    background:#f5f5f5;
+    color:#222;
+    margin:0;
+  }
+  header{
+    background:#fff;
+    border-bottom:1px solid #ddd;
+    padding:16px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    position:sticky;top:0;
+  }
+  header h1{font-size:18px;margin:0;}
+  header p{margin:2px 0 0;font-size:12px;color:#666;}
+  #openCartBtn{
+    padding:8px 14px;border:1px solid #333;background:#fff;
+    border-radius:4px;cursor:pointer;font-size:14px;
+  }
+  main{max-width:1000px;margin:0 auto;padding:24px;}
+  .intro{margin-bottom:24px;}
+  .intro p{color:#444;line-height:1.5;max-width:640px;}
+  .grid{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:20px;
+  }
+  .product-card{
+    background:#fff;border:1px solid #ddd;border-radius:6px;
+    padding:16px;display:flex;flex-direction:column;
+  }
+  .product-media{font-size:48px;text-align:center;padding:20px 0;}
+  .product-cat{font-size:11px;color:#888;text-transform:uppercase;}
+  .product-name{font-size:16px;margin:6px 0;}
+  .price-row{margin:6px 0 10px;}
+  .price{font-weight:bold;font-size:16px;}
+  .list-price{text-decoration:line-through;color:#999;font-size:13px;margin-left:6px;}
+  .product-actions{display:flex;gap:8px;margin-top:auto;}
+  button.btn{
+    flex:1;padding:8px 10px;border:1px solid #333;border-radius:4px;
+    background:#fff;cursor:pointer;font-size:13px;
+  }
+  button.btn.primary{background:#222;color:#fff;}
+
+  .overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.4);
+    display:none;align-items:flex-end;justify-content:flex-end;z-index:100;
+  }
+  .overlay.open{display:flex;}
+  .drawer{
+    width:min(400px,100%);height:100%;background:#fff;
+    display:flex;flex-direction:column;border-left:1px solid #ccc;
+  }
+  .drawer-header{
+    padding:16px 20px;border-bottom:1px solid #ddd;
+    display:flex;justify-content:space-between;align-items:center;
+  }
+  .drawer-header h2{margin:0;font-size:16px;}
+  .close-btn{background:none;border:none;font-size:20px;cursor:pointer;}
+  .drawer-body{padding:16px 20px;overflow-y:auto;flex:1;}
+  .cart-line{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid #eee;}
+  .cart-line-emoji{font-size:28px;}
+  .cart-line-name{font-weight:bold;font-size:14px;}
+  .cart-line-meta{font-size:12px;color:#777;margin-top:2px;}
+  .cart-line-qty{margin-top:6px;display:flex;align-items:center;gap:8px;}
+  .qty-btn{width:24px;height:24px;border:1px solid #999;background:#fff;border-radius:3px;cursor:pointer;}
+  .remove-link{background:none;border:none;font-size:12px;text-decoration:underline;cursor:pointer;padding:0;margin-top:4px;}
+  .drawer-footer{padding:16px 20px;border-top:1px solid #ddd;}
+  .summary-row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;}
+  .summary-row.total{font-weight:bold;font-size:15px;margin-top:8px;}
+  .empty-state{text-align:center;color:#999;padding:40px 10px;font-size:13px;}
+
+  .modal-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,.4);
+    display:none;align-items:center;justify-content:center;z-index:110;padding:16px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:#fff;border:1px solid #ccc;border-radius:6px;
+    max-width:420px;width:100%;padding:24px;position:relative;
+  }
+  .modal .close-btn{position:absolute;top:10px;right:14px;}
+  .modal-emoji{font-size:60px;text-align:center;margin-bottom:6px;}
+  .modal h3{margin:4px 0;}
+  .modal-desc{font-size:13px;color:#555;line-height:1.5;margin:8px 0 16px;}
+
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-size:12px;font-weight:bold;margin-bottom:4px;}
+  .field input, .field select{
+    width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:4px;font-size:13px;
+  }
+
+  .confirm-icon{
+    width:56px;height:56px;border-radius:50%;background:#e6f4e6;
+    display:flex;align-items:center;justify-content:center;font-size:26px;
+    margin:0 auto 12px;color:#2a7a2a;
+  }
+
+  .debug-toggle{
+    position:fixed;bottom:16px;right:16px;z-index:200;
+    background:#222;color:#fff;border:none;padding:10px 16px;
+    border-radius:4px;cursor:pointer;font-size:13px;
+  }
+  .debug-panel{
+    position:fixed;bottom:0;right:0;width:min(480px,100%);height:55vh;
+    background:#1a1a1a;color:#c9f0c9;z-index:199;display:none;flex-direction:column;
+    font-family:Consolas,monospace;border-top-left:6px;
+  }
+  .debug-panel.open{display:flex;}
+  .debug-head{
+    background:#111;padding:10px 14px;display:flex;justify-content:space-between;
+    align-items:center;border-bottom:1px solid #333;font-family:Arial,sans-serif;color:#fff;
+  }
+  .debug-head .close-btn{color:#fff;}
+  .debug-tabs{display:flex;background:#111;border-bottom:1px solid #333;}
+  .debug-tab{flex:1;padding:8px;text-align:center;font-size:12px;color:#999;cursor:pointer;font-family:Arial,sans-serif;border-bottom:2px solid transparent;}
+  .debug-tab.active{color:#fff;border-bottom-color:#4caf50;}
+  .debug-body{flex:1;overflow-y:auto;padding:12px 14px;font-size:12px;line-height:1.5;}
+  .debug-body pre{white-space:pre-wrap;word-break:break-word;margin:0;}
+  .event-entry{border-bottom:1px solid #2a2a2a;padding-bottom:8px;margin-bottom:8px;}
+  .event-entry .ev-name{color:#8fd18f;font-weight:bold;}
+  .event-entry .ev-time{color:#666;font-size:10px;margin-left:6px;}
+  .event-entry .ev-method{color:#7ab8e8;font-size:10px;margin-left:6px;}
+
+  .toast{
+    position:fixed;top:16px;left:50%;transform:translateX(-50%) translateY(-16px);
+    background:#222;color:#fff;padding:10px 18px;border-radius:4px;
+    font-size:13px;z-index:300;opacity:0;transition:all .2s ease;pointer-events:none;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  footer{border-top:1px solid #ddd;padding:20px;text-align:center;font-size:12px;color:#999;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Demo Store</h1>
+    <p>Tealium ecommerce datalayer QA sandbox</p>
+  </div>
+  <button id="openCartBtn" onclick="openCart()">Cart (<span id="cartCount">0</span>)</button>
+</header>
+
+<main>
+  <div class="intro">
+    <p>Three products. Browse, add to cart, and check out — each action fires a <code>utag.link</code> / <code>utag.view</code> call with a populated <code>utag_data</code> object. Open the QA console (bottom right) to inspect every push.</p>
+  </div>
+  <div class="grid" id="productGrid"></div>
+</main>
+
+<footer>Demo storefront built to validate the Tealium (utag.js) ecommerce data layer. No real transactions occur.</footer>
+
+<!-- Product quick view modal -->
+<div class="modal-overlay" id="productModalOverlay">
+  <div class="modal">
+    <button class="close-btn" onclick="closeProductModal()">&times;</button>
+    <div class="modal-emoji" id="modalEmoji"></div>
+    <span class="product-cat" id="modalCat"></span>
+    <h3 id="modalName"></h3>
+    <div class="price-row">
+      <span class="price" id="modalPrice"></span>
+      <span class="list-price" id="modalListPrice"></span>
+    </div>
+    <p class="modal-desc" id="modalDesc"></p>
+    <div class="product-actions">
+      <button class="btn primary" id="modalAddBtn">Add to cart</button>
+    </div>
+  </div>
+</div>
+
+<!-- Cart drawer -->
+<div class="overlay" id="cartOverlay">
+  <div class="drawer">
+    <div class="drawer-header">
+      <h2>Your cart</h2>
+      <button class="close-btn" onclick="closeCart()">&times;</button>
+    </div>
+    <div class="drawer-body" id="cartBody"></div>
+    <div class="drawer-footer" id="cartFooter" style="display:none;">
+      <div class="summary-row"><span>Subtotal</span><span id="sumSubtotal">$0.00</span></div>
+      <div class="summary-row"><span>Shipping</span><span id="sumShipping">$6.00</span></div>
+      <div class="summary-row"><span>Tax (est.)</span><span id="sumTax">$0.00</span></div>
+      <div class="summary-row total"><span>Total</span><span id="sumTotal">$0.00</span></div>
+      <button class="btn primary" style="width:100%;margin-top:12px;" onclick="openCheckout()">Begin checkout</button>
+    </div>
+  </div>
+</div>
+
+<!-- Checkout drawer -->
+<div class="overlay" id="checkoutOverlay">
+  <div class="drawer">
+    <div class="drawer-header">
+      <h2>Checkout</h2>
+      <button class="close-btn" onclick="closeCheckout()">&times;</button>
+    </div>
+    <div class="drawer-body">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="ckEmail" value="qa.tester@demostore.test">
+      </div>
+      <div class="field">
+        <label>City</label>
+        <input type="text" id="ckCity" value="Thane">
+      </div>
+      <div class="field">
+        <label>State</label>
+        <input type="text" id="ckState" value="Maharashtra">
+      </div>
+      <div class="field">
+        <label>Zip / Postal code</label>
+        <input type="text" id="ckZip" value="400601">
+      </div>
+      <div class="field">
+        <label>Country</label>
+        <input type="text" id="ckCountry" value="IN">
+      </div>
+      <div class="field">
+        <label>Coupon code (optional)</label>
+        <input type="text" id="ckCoupon" placeholder="e.g. WELCOME10">
+      </div>
+      <div class="field">
+        <label>Payment type</label>
+        <select id="ckPayment">
+          <option value="credit_card">Credit card</option>
+          <option value="paypal">PayPal</option>
+          <option value="cod">Cash on delivery</option>
+        </select>
+      </div>
+      <div id="checkoutSummary"></div>
+    </div>
+    <div class="drawer-footer">
+      <button class="btn primary" style="width:100%;" onclick="completePurchase()">Place order</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order confirmation -->
+<div class="modal-overlay" id="confirmOverlay">
+  <div class="modal" style="text-align:center;">
+    <button class="close-btn" onclick="closeConfirm()">&times;</button>
+    <div class="confirm-icon">&#10003;</div>
+    <h3>Order confirmed</h3>
+    <p class="modal-desc">Order <strong id="confirmOrderId"></strong> — a <code>purchase</code> event just fired with full order &amp; product data.</p>
+    <button class="btn primary" onclick="closeConfirm()">Continue shopping</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<button class="debug-toggle" id="debugToggle" onclick="toggleDebug()">Tealium QA console (<span id="eventCountBadge">0</span>)</button>
+<div class="debug-panel" id="debugPanel">
+  <div class="debug-head">
+    <strong>utag_data / event inspector</strong>
+    <button class="close-btn" onclick="toggleDebug()">&times;</button>
+  </div>
+  <div class="debug-tabs">
+    <div class="debug-tab active" data-tab="events" onclick="switchDebugTab('events')">Event log</div>
+    <div class="debug-tab" data-tab="datalayer" onclick="switchDebugTab('datalayer')">Current utag_data</div>
+  </div>
+  <div class="debug-body" id="debugBody"></div>
+</div>
+
+<script type="text/javascript">
+/* =========================================================================
+   PRODUCT CATALOG (demo data)
+   ========================================================================= */
+var CATALOG = [
+  {
+    product_id: "SF-1001",
+    product_sku: "SF-1001-BLK",
+    product_name: "Trail Explorer Jacket",
+    product_brand: "Demo Store",
+    product_category: "Apparel",
+    product_subcategory: "Jackets",
+    product_unit_price: 129.00,
+    product_list_price: 159.00,
+    emoji: "\uD83E\uDDE5",
+    description: "A weatherproof shell built for long field days. Sealed seams, packable hood, one size doesn't fit all — but this one fits most."
+  },
+  {
+    product_id: "SF-1002",
+    product_sku: "SF-1002-STL",
+    product_name: "Summit Steel Bottle",
+    product_brand: "Demo Store",
+    product_category: "Accessories",
+    product_subcategory: "Drinkware",
+    product_unit_price: 34.00,
+    product_list_price: 34.00,
+    emoji: "\uD83E\uDDF4",
+    description: "Double-walled stainless steel, keeps cold drinks cold for 24 hours. Fits every cup holder we tested it in."
+  },
+  {
+    product_id: "SF-1003",
+    product_sku: "SF-1003-WHT",
+    product_name: "Pulse Wireless Earbuds",
+    product_brand: "Demo Store",
+    product_category: "Electronics",
+    product_subcategory: "Audio",
+    product_unit_price: 89.00,
+    product_list_price: 109.00,
+    emoji: "\uD83C\uDFA7",
+    description: "IPX5 sweat resistance, 28-hour case battery, and a fit that stays put through the last mile of every run."
+  }
+];
+
+var CURRENCY = "USD";
+var cart = []; // { product, quantity }
+var eventLog = [];
+var activeModalProduct = null;
+
+/* =========================================================================
+   utag_data — BASE / GLOBAL LAYER
+   Populated before utag.js loads, per Tealium implementation best practice.
+   Values below reflect an "all granted" QA default state — wire these up to
+   your real CMP (OneTrust, Osano, etc.) before shipping to production.
+   ========================================================================= */
+window.utag_data = {
+  // ---- Page context ----
+  page_type: "product_listing",
+  pixel_id: "",
+
+  // ---- Consent Management (CMP-driven — replace with live values) ----
+  consent_decision: "opt_in",
+  consent_update: "true",
+  consent_preferences_analytics: "granted",
+  google_ad_storage_consent: "granted",
+  google_ad_user_data_consent: "granted",
+  google_ad_personalization_consent: "granted",
+  google_analytics_storage_consent: "granted",
+  google_ads_data_redaction: "false",
+  google_url_passthrough: "false",
+  ad_storage: "granted",
+  ad_user_data: "granted",
+  ad_personalization: "granted",
+  analytics_storage: "granted",
+  personalization_storage: "granted",
+  functionality_storage: "granted",
+  security_storage: "granted",
+  osano_consent_essential: "granted",
+  osano_consent_analytics: "granted",
+  osano_consent_marketing: "granted",
+  osano_consent_personalization: "granted",
+  ga4_measurement_id: "G-XXXXXXXXXX",
+
+  // ---- Customer (anonymous by default until checkout) ----
+  customer_id: "",
+  customer_email: "",
+  customer_type: "guest",
+  customer_city: "",
+  customer_state: "",
+  customer_zip: "",
+  customer_country: "",
+
+  // ---- Currency ----
+  currency: CURRENCY,
+
+  // ---- Ecommerce fields (populated per-event via buildProductFields/buildOrderFields) ----
+  tealium_event: "page_view",
+  event_name: "",
+  product_id: "",
+  product_name: "",
+  product_sku: "",
+  product_brand: "",
+  product_category: "",
+  product_subcategory: "",
+  product_price: "",
+  product_unit_price: "",
+  product_list_price: "",
+  product_quantity: "",
+  product_discount: "",
+  order_id: "",
+  order_total: "",
+  order_subtotal: "",
+  order_tax: "",
+  order_shipping: "",
+  order_discount: "",
+  order_coupon_code: "",
+  order_coupon_discount: "",
+  order_payment_type: "",
+  order_store: "demo-store-web",
+  order_type: "standard",
+  transaction_id: "",
+
+  // ---- Engagement (used by scroll tracking) ----
+  scroll_depth: "",
+  percent_scrolled: "",
+  metric_valueRounded: ""
+};
+
+/* =========================================================================
+   TEALIUM LOADER (utag.js) — async, non-blocking
+   ========================================================================= */
+(function(a,b,c,d){
+  a='https://tags.tiqcdn.com/utag/nabler-sandbox/rohan.c/prod/utag.js';
+  b=document;c='script';d=b.createElement(c);d.src=a;d.type='text/java'+c;d.async=true;
+  a=b.getElementsByTagName(c)[0];a.parentNode.insertBefore(d,a);
+})();
+
+/* =========================================================================
+   TEALIUM HELPER LAYER
+   Wraps utag.view / utag.link so every call is safe even if utag.js hasn't
+   finished loading yet (common in a sandbox), and logs everything to the
+   on-page QA console.
+   ========================================================================= */
+function tealiumTrack(method, data){
+  Object.assign(window.utag_data, data);
+
+  try{
+    if (window.utag && typeof window.utag[method] === "function"){
+      window.utag[method](window.utag_data);
+    }
+  }catch(e){
+    console.warn("Tealium call failed (utag.js likely unavailable in this sandbox):", e);
+  }
+
+  logEvent(method, data);
+}
+
+function logEvent(method, data){
+  eventLog.unshift({
+    method: method,
+    time: new Date().toLocaleTimeString(),
+    data: data
+  });
+  document.getElementById("eventCountBadge").textContent = eventLog.length;
+  renderDebugPanel();
+}
+
+/* =========================================================================
+   FIELD BUILDERS — map cart/product state into flat, comma-joined
+   utag_data ecommerce fields (Tealium convention for multi-item events).
+   ========================================================================= */
+function money(n){ return Number(n || 0).toFixed(2); }
+
+function buildProductFields(items){
+  return {
+    product_id: items.map(function(i){ return i.product.product_id; }).join(","),
+    product_sku: items.map(function(i){ return i.product.product_sku; }).join(","),
+    product_name: items.map(function(i){ return i.product.product_name; }).join(","),
+    product_brand: items.map(function(i){ return i.product.product_brand; }).join(","),
+    product_category: items.map(function(i){ return i.product.product_category; }).join(","),
+    product_subcategory: items.map(function(i){ return i.product.product_subcategory; }).join(","),
+    product_price: items.map(function(i){ return money(i.product.product_unit_price); }).join(","),
+    product_unit_price: items.map(function(i){ return money(i.product.product_unit_price); }).join(","),
+    product_list_price: items.map(function(i){ return money(i.product.product_list_price); }).join(","),
+    product_quantity: items.map(function(i){ return i.quantity; }).join(","),
+    product_discount: items.map(function(i){ return money(i.product.product_list_price - i.product.product_unit_price); }).join(",")
+  };
+}
+
+function cartTotals(){
+  var subtotal = cart.reduce(function(sum, i){ return sum + i.product.product_unit_price * i.quantity; }, 0);
+  var discount = cart.reduce(function(sum, i){ return sum + (i.product.product_list_price - i.product.product_unit_price) * i.quantity; }, 0);
+  var shipping = cart.length ? 6.00 : 0;
+  var tax = subtotal * 0.08;
+  var total = subtotal + shipping + tax;
+  return { subtotal: subtotal, discount: discount, shipping: shipping, tax: tax, total: total };
+}
+
+/* =========================================================================
+   ECOMMERCE EVENT TRIGGERS
+   ========================================================================= */
+function fireViewItemList(){
+  var items = CATALOG.map(function(p){ return { product: p, quantity: 1 }; });
+  var fields = buildProductFields(items);
+  fields.tealium_event = "view_item_list";
+  fields.event_name = "view_item_list";
+  fields.page_type = "product_listing";
+  tealiumTrack("link", fields);
+}
+
+function fireViewItem(product){
+  var fields = buildProductFields([{ product: product, quantity: 1 }]);
+  fields.tealium_event = "view_item";
+  fields.event_name = "view_item";
+  fields.page_type = "product_detail";
+  tealiumTrack("link", fields);
+}
+
+function fireAddToCart(product, quantity){
+  var fields = buildProductFields([{ product: product, quantity: quantity }]);
+  fields.tealium_event = "add_to_cart";
+  fields.event_name = "add_to_cart";
+  tealiumTrack("link", fields);
+}
+
+function fireRemoveFromCart(product, quantity){
+  var fields = buildProductFields([{ product: product, quantity: quantity }]);
+  fields.tealium_event = "remove_from_cart";
+  fields.event_name = "remove_from_cart";
+  tealiumTrack("link", fields);
+}
+
+function fireViewCart(){
+  if (!cart.length) return;
+  var fields = buildProductFields(cart);
+  var t = cartTotals();
+  fields.tealium_event = "view_cart";
+  fields.event_name = "view_cart";
+  fields.order_subtotal = money(t.subtotal);
+  fields.page_type = "cart";
+  tealiumTrack("link", fields);
+}
+
+function fireBeginCheckout(){
+  var fields = buildProductFields(cart);
+  var t = cartTotals();
+  fields.tealium_event = "begin_checkout";
+  fields.event_name = "begin_checkout";
+  fields.order_subtotal = money(t.subtotal);
+  fields.order_shipping = money(t.shipping);
+  fields.order_tax = money(t.tax);
+  fields.order_total = money(t.total);
+  fields.page_type = "checkout";
+  tealiumTrack("link", fields);
+}
+
+function firePurchase(orderId, couponCode, couponDiscount){
+  var fields = buildProductFields(cart);
+  var t = cartTotals();
+  fields.tealium_event = "purchase";
+  fields.event_name = "purchase";
+  fields.order_id = orderId;
+  fields.transaction_id = orderId;
+  fields.order_subtotal = money(t.subtotal);
+  fields.order_shipping = money(t.shipping);
+  fields.order_tax = money(t.tax);
+  fields.order_total = money(t.total);
+  fields.order_discount = money(t.discount);
+  fields.order_coupon_code = couponCode || "";
+  fields.order_coupon_discount = money(couponDiscount || 0);
+  fields.order_payment_type = document.getElementById("ckPayment").value;
+  fields.order_type = "standard";
+  fields.customer_email = document.getElementById("ckEmail").value;
+  fields.customer_city = document.getElementById("ckCity").value;
+  fields.customer_state = document.getElementById("ckState").value;
+  fields.customer_zip = document.getElementById("ckZip").value;
+  fields.customer_country = document.getElementById("ckCountry").value;
+  fields.customer_type = "guest";
+  fields.page_type = "order_confirmation";
+  tealiumTrack("view", fields);
+}
+
+/* =========================================================================
+   UI RENDERING
+   ========================================================================= */
+function renderCatalog(){
+  var grid = document.getElementById("productGrid");
+  grid.innerHTML = "";
+  CATALOG.forEach(function(p){
+    var card = document.createElement("div");
+    card.className = "product-card";
+    card.innerHTML =
+      '<div class="product-media">' + p.emoji + '</div>' +
+      '<span class="product-cat">' + p.product_category + ' &middot; ' + p.product_subcategory + '</span>' +
+      '<h3 class="product-name">' + p.product_name + '</h3>' +
+      '<div class="price-row">' +
+        '<span class="price">$' + money(p.product_unit_price) + '</span>' +
+        (p.product_list_price > p.product_unit_price ? '<span class="list-price">$' + money(p.product_list_price) + '</span>' : '') +
+      '</div>' +
+      '<div class="product-actions">' +
+        '<button class="btn" data-action="view">Quick view</button>' +
+        '<button class="btn primary" data-action="add">Add to cart</button>' +
+      '</div>';
+    card.querySelector('[data-action="view"]').addEventListener("click", function(){ openProductModal(p); });
+    card.querySelector('[data-action="add"]').addEventListener("click", function(){ addToCart(p, 1); showToast(p.product_name + " added to cart"); });
+    grid.appendChild(card);
+  });
+}
+
+function openProductModal(p){
+  activeModalProduct = p;
+  document.getElementById("modalEmoji").textContent = p.emoji;
+  document.getElementById("modalCat").textContent = p.product_category + " \u00b7 " + p.product_subcategory;
+  document.getElementById("modalName").textContent = p.product_name;
+  document.getElementById("modalPrice").textContent = "$" + money(p.product_unit_price);
+  document.getElementById("modalListPrice").textContent = p.product_list_price > p.product_unit_price ? "$" + money(p.product_list_price) : "";
+  document.getElementById("modalDesc").textContent = p.description;
+  document.getElementById("productModalOverlay").classList.add("open");
+  fireViewItem(p);
+}
+function closeProductModal(){
+  document.getElementById("productModalOverlay").classList.remove("open");
+  activeModalProduct = null;
+}
+document.getElementById("modalAddBtn").addEventListener("click", function(){
+  if (activeModalProduct){
+    addToCart(activeModalProduct, 1);
+    showToast(activeModalProduct.product_name + " added to cart");
+    closeProductModal();
+  }
+});
+
+function addToCart(product, qty){
+  var existing = cart.find(function(i){ return i.product.product_id === product.product_id; });
+  if (existing){ existing.quantity += qty; }
+  else { cart.push({ product: product, quantity: qty }); }
+  updateCartCount();
+  fireAddToCart(product, qty);
+}
+
+function removeFromCart(productId){
+  var idx = cart.findIndex(function(i){ return i.product.product_id === productId; });
+  if (idx === -1) return;
+  var item = cart[idx];
+  cart.splice(idx, 1);
+  updateCartCount();
+  renderCartDrawer();
+  fireRemoveFromCart(item.product, item.quantity);
+}
+
+function changeQty(productId, delta){
+  var item = cart.find(function(i){ return i.product.product_id === productId; });
+  if (!item) return;
+  item.quantity += delta;
+  if (item.quantity <= 0){
+    removeFromCart(productId);
+    return;
+  }
+  updateCartCount();
+  renderCartDrawer();
+  if (delta > 0) fireAddToCart(item.product, delta);
+  else fireRemoveFromCart(item.product, Math.abs(delta));
+}
+
+function updateCartCount(){
+  var count = cart.reduce(function(s,i){ return s + i.quantity; }, 0);
+  document.getElementById("cartCount").textContent = count;
+}
+
+function renderCartDrawer(){
+  var body = document.getElementById("cartBody");
+  var footer = document.getElementById("cartFooter");
+  if (!cart.length){
+    body.innerHTML = '<div class="empty-state">Your cart is empty.<br>Add a product to see the add_to_cart event fire.</div>';
+    footer.style.display = "none";
+    return;
+  }
+  footer.style.display = "block";
+  body.innerHTML = "";
+  cart.forEach(function(item){
+    var line = document.createElement("div");
+    line.className = "cart-line";
+    line.innerHTML =
+      '<div class="cart-line-emoji">' + item.product.emoji + '</div>' +
+      '<div style="flex:1;">' +
+        '<div class="cart-line-name">' + item.product.product_name + '</div>' +
+        '<div class="cart-line-meta">$' + money(item.product.product_unit_price) + ' each &middot; ' + item.product.product_sku + '</div>' +
+        '<div class="cart-line-qty">' +
+          '<button class="qty-btn" data-act="minus">-</button>' +
+          '<span>' + item.quantity + '</span>' +
+          '<button class="qty-btn" data-act="plus">+</button>' +
+        '</div>' +
+        '<button class="remove-link" data-act="remove">Remove</button>' +
+      '</div>';
+    line.querySelector('[data-act="minus"]').addEventListener("click", function(){ changeQty(item.product.product_id, -1); });
+    line.querySelector('[data-act="plus"]').addEventListener("click", function(){ changeQty(item.product.product_id, 1); });
+    line.querySelector('[data-act="remove"]').addEventListener("click", function(){ removeFromCart(item.product.product_id); });
+    body.appendChild(line);
+  });
+  var t = cartTotals();
+  document.getElementById("sumSubtotal").textContent = "$" + money(t.subtotal);
+  document.getElementById("sumShipping").textContent = "$" + money(t.shipping);
+  document.getElementById("sumTax").textContent = "$" + money(t.tax);
+  document.getElementById("sumTotal").textContent = "$" + money(t.total);
+}
+
+function openCart(){
+  renderCartDrawer();
+  document.getElementById("cartOverlay").classList.add("open");
+  fireViewCart();
+}
+function closeCart(){ document.getElementById("cartOverlay").classList.remove("open"); }
+
+function openCheckout(){
+  if (!cart.length) return;
+  closeCart();
+  var t = cartTotals();
+  document.getElementById("checkoutSummary").innerHTML =
+    '<div class="field"><label>Order summary</label>' +
+    cart.map(function(i){ return i.quantity + '&times; ' + i.product.product_name; }).join('<br>') +
+    '<div style="margin-top:10px;font-weight:bold;">Total: $' + money(t.total) + '</div></div>';
+  document.getElementById("checkoutOverlay").classList.add("open");
+  fireBeginCheckout();
+}
+function closeCheckout(){ document.getElementById("checkoutOverlay").classList.remove("open"); }
+
+function completePurchase(){
+  if (!cart.length) return;
+  var orderId = "DS-" + Date.now().toString().slice(-8);
+  var coupon = document.getElementById("ckCoupon").value.trim();
+  var couponDiscount = coupon ? cartTotals().subtotal * 0.10 : 0;
+  firePurchase(orderId, coupon, couponDiscount);
+  document.getElementById("confirmOrderId").textContent = orderId;
+  closeCheckout();
+  document.getElementById("confirmOverlay").classList.add("open");
+  cart = [];
+  updateCartCount();
+}
+function closeConfirm(){ document.getElementById("confirmOverlay").classList.remove("open"); }
+
+function showToast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 1800);
+}
+
+/* =========================================================================
+   QA DEBUG CONSOLE
+   ========================================================================= */
+var debugTab = "events";
+function toggleDebug(){
+  document.getElementById("debugPanel").classList.toggle("open");
+  renderDebugPanel();
+}
+function switchDebugTab(tab){
+  debugTab = tab;
+  document.querySelectorAll(".debug-tab").forEach(function(el){
+    el.classList.toggle("active", el.getAttribute("data-tab") === tab);
+  });
+  renderDebugPanel();
+}
+function renderDebugPanel(){
+  var body = document.getElementById("debugBody");
+  if (debugTab === "datalayer"){
+    body.innerHTML = "<pre>" + JSON.stringify(window.utag_data, null, 2) + "</pre>";
+    return;
+  }
+  if (!eventLog.length){
+    body.innerHTML = '<div style="opacity:.5;">No events fired yet. Browse products, add to cart, or check out.</div>';
+    return;
+  }
+  body.innerHTML = eventLog.map(function(e){
+    return '<div class="event-entry">' +
+      '<span class="ev-name">' + (e.data.tealium_event || e.data.event_name || "event") + '</span>' +
+      '<span class="ev-method">utag.' + e.method + '()</span>' +
+      '<span class="ev-time">' + e.time + '</span>' +
+      '<pre>' + JSON.stringify(e.data, null, 2) + '</pre>' +
+    '</div>';
+  }).join("");
+}
+
+/* =========================================================================
+   INIT
+   ========================================================================= */
+renderCatalog();
+updateCartCount();
+tealiumTrack("view", { tealium_event: "page_view", event_name: "page_view", page_type: "product_listing" });
+fireViewItemList();
+</script>
+</body>
+</html>
