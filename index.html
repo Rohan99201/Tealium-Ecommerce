@@ -439,109 +439,69 @@ var activeModalProduct = null;
 
 /* =========================================================================
    utag_data — BASE / GLOBAL LAYER
-   Populated before utag.js loads, per Tealium implementation best practice.
-   Values below reflect an "all granted" QA default state — wire these up to
-   your real CMP (OneTrust, Osano, etc.) before shipping to production.
    ========================================================================= */
-window.utag_data = {
-  // ---- Page context ----
-  page_type: "product_listing",
-  pixel_id: "",
-
-  // ---- Consent Management (CMP-driven — replace with live values) ----
-  consent_decision: "opt_in",
-  consent_update: "true",
-  consent_preferences_analytics: "granted",
-  google_ad_storage_consent: "granted",
-  google_ad_user_data_consent: "granted",
-  google_ad_personalization_consent: "granted",
-  google_analytics_storage_consent: "granted",
-  google_ads_data_redaction: "false",
-  google_url_passthrough: "false",
-  ad_storage: "granted",
-  ad_user_data: "granted",
-  ad_personalization: "granted",
-  analytics_storage: "granted",
-  personalization_storage: "granted",
-  functionality_storage: "granted",
-  security_storage: "granted",
-  osano_consent_essential: "granted",
-  osano_consent_analytics: "granted",
-  osano_consent_marketing: "granted",
-  osano_consent_personalization: "granted",
-  ga4_measurement_id: "G-XXXXXXXXXX",
-
-  // ---- Customer (anonymous by default until checkout) ----
-  customer_id: "",
-  customer_email: "",
-  customer_type: "guest",
-  customer_city: "",
-  customer_state: "",
-  customer_zip: "",
-  customer_country: "",
-
-  // ---- Currency ----
-  currency: CURRENCY,
-
-  // ---- Ecommerce fields (populated per-event via buildProductFields/buildOrderFields) ----
-  tealium_event: "page_view",
-  event_name: "",
-  product_id: "",
-  product_name: "",
-  product_sku: "",
-  product_brand: "",
-  product_category: "",
-  product_subcategory: "",
-  product_price: "",
-  product_unit_price: "",
-  product_list_price: "",
-  product_quantity: "",
-  product_discount: "",
-  order_id: "",
-  order_total: "",
-  order_subtotal: "",
-  order_tax: "",
-  order_shipping: "",
-  order_discount: "",
-  order_coupon_code: "",
-  order_coupon_discount: "",
-  order_payment_type: "",
-  order_store: "signal-field-web",
-  order_type: "standard",
-  transaction_id: "",
-
-  // ---- Engagement (used by scroll tracking) ----
-  scroll_depth: "",
-  percent_scrolled: "",
-  metric_valueRounded: ""
+var utag_data = {
+  ga4_measurement_id : "", //
+  product_id : "", // Contains product ID(s) - multiple values should be comma-separated.
+  product_sku : "", // Contains product SKU(s) - multiple values should be comma-separated.
+  product_name : "", // Contains product name(s) - multiple values should be comma-separated.
+  product_brand : "", // Contains product brand(s) - multiple values should be comma-separated.
+  product_category : "", // Contains product category(s) - multiple values should be comma-separated.
+  product_subcategory : "", // Contains product subcategory(s) - multiple values should be comma-separated.
+  product_unit_price : "", // Contains product unit price(s) - multiple values should be comma-separated.
+  product_list_price : "", // Contains product list price(s) before discount - multiple values should be comma-separated.
+  product_quantity : "", // Contains product quantity(s) - multiple values should be comma-separated.
+  product_discount : "", // Contains product discount(s) - multiple values should be comma-separated.
+  order_id : "", // Contains the order or transaction ID.
+  order_total : "", // Contains the order total value.
+  order_subtotal : "", // Contains the order subtotal (not containing taxes & shipping).
+  order_payment_type : "", // Contains the order payment type.
+  order_discount : "", // Contains the order discount (if any).
+  order_shipping : "", // Contains the order shipping value.
+  order_tax : "", // Contains the order tax amount.
+  order_currency : "", // Contains the currency associated with the transaction, e.g. 'USD'.
+  order_coupon_code : "", // Contains the order coupon code.
+  order_coupon_discount : "", // Contains the order coupon discount.
+  order_store : "", // Contains identification information for a store.
+  order_type : "", // Contains type of order/cart.
+  customer_id : "", // Contains the customer ID.
+  customer_city : "", // Contains the customer city.
+  customer_state : "", // Contains the customer state.
+  customer_zip : "", // Contains the customer zip/postal code.
+  customer_country : "", // Contains the customer country.
+  customer_email : "", // Contains the customer email.
+  customer_type : "" // Contains the customer type.
 };
 
 </script>
 
-<!-- =========================================================================
-     TEALIUM LOADER (utag.js) — synchronous
-     Loaded as a plain <script src> tag right after utag_data is declared,
-     per Tealium's standard synchronous implementation. This blocks HTML
-     parsing until the file downloads and runs, guaranteeing utag.view /
-     utag.link are available before any interaction on the page below.
-     ========================================================================= -->
-<script type="text/javascript" src="https://tags.tiqcdn.com/utag/nabler-sandbox/rohan.c/prod/utag.js"></script>
+<!-- Loading script asynchronously -->
+<script type="text/javascript">
+  (function(a,b,c,d){
+    a='https://tags.tiqcdn.com/utag/nabler-sandbox/tealium.test/prod/utag.js';
+    b=document;c='script';d=b.createElement(c);d.src=a;d.type='text/java'+c;d.async=true;
+    a=b.getElementsByTagName(c)[0];a.parentNode.insertBefore(d,a);
+  })();
+</script>
 
 <script type="text/javascript">
 /* =========================================================================
    TEALIUM HELPER LAYER
    Wraps utag.view / utag.link so every call is safe even if utag.js hasn't
    finished loading yet (common in a sandbox), and logs everything to the
-   on-page QA console.
+   on-page QA console. tealium_event, event_name and page_type aren't in the
+   base utag_data object above, but each event trigger below adds them at
+   call time — Tealium tags key off tealium_event to know which event fired,
+   so it still needs to travel with every link()/view() call.
    ========================================================================= */
 function tealiumTrack(method, data){
   // Merge onto the persistent utag_data object so utag.js always reads a
   // complete, current picture of the page + last event.
-  Object.assign(window.utag_data, data);
+  Object.assign(utag_data, data);
 
   try{
     if (window.utag && typeof window.utag[method] === "function"){
-      window.utag[method](window.utag_data);
+      window.utag[method](utag_data);
     }
   }catch(e){
     console.warn("Tealium call failed (utag.js likely unavailable in this sandbox):", e);
@@ -575,7 +535,6 @@ function buildProductFields(items){
     product_brand: items.map(function(i){ return i.product.product_brand; }).join(","),
     product_category: items.map(function(i){ return i.product.product_category; }).join(","),
     product_subcategory: items.map(function(i){ return i.product.product_subcategory; }).join(","),
-    product_price: items.map(function(i){ return money(i.product.product_unit_price); }).join(","),
     product_unit_price: items.map(function(i){ return money(i.product.product_unit_price); }).join(","),
     product_list_price: items.map(function(i){ return money(i.product.product_list_price); }).join(","),
     product_quantity: items.map(function(i){ return i.quantity; }).join(","),
@@ -646,6 +605,7 @@ function fireBeginCheckout(){
   fields.order_shipping = money(t.shipping);
   fields.order_tax = money(t.tax);
   fields.order_total = money(t.total);
+  fields.order_currency = CURRENCY;
   fields.page_type = "checkout";
   tealiumTrack("link", fields);
 }
@@ -656,12 +616,12 @@ function firePurchase(orderId, couponCode, couponDiscount){
   fields.tealium_event = "purchase";
   fields.event_name = "purchase";
   fields.order_id = orderId;
-  fields.transaction_id = orderId;
   fields.order_subtotal = money(t.subtotal);
   fields.order_shipping = money(t.shipping);
   fields.order_tax = money(t.tax);
   fields.order_total = money(t.total);
   fields.order_discount = money(t.discount);
+  fields.order_currency = CURRENCY;
   fields.order_coupon_code = couponCode || "";
   fields.order_coupon_discount = money(couponDiscount || 0);
   fields.order_payment_type = document.getElementById("ckPayment").value;
@@ -861,7 +821,7 @@ function switchDebugTab(tab){
 function renderDebugPanel(){
   var body = document.getElementById("debugBody");
   if (debugTab === "datalayer"){
-    body.innerHTML = "<pre>" + JSON.stringify(window.utag_data, null, 2) + "</pre>";
+    body.innerHTML = "<pre>" + JSON.stringify(utag_data, null, 2) + "</pre>";
     return;
   }
   if (!eventLog.length){
