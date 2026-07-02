@@ -429,6 +429,18 @@ var CATALOG = [
     product_list_price: 109.00,
     emoji: "🎧",
     description: "IPX5 sweat resistance, 28-hour case battery, and a fit that stays put through the last mile of every run."
+  },
+  {
+    product_id: "SF-1004",
+    product_sku: "SF-1004-GRY",
+    product_name: "Adventure Duffel Bag",
+    product_brand: "Signal & Field",
+    product_category: "Bags",
+    product_subcategory: "Travel",
+    product_unit_price: 74.00,
+    product_list_price: 89.00,
+    emoji: "🎒",
+    description: "Water-resistant canvas, a padded laptop sleeve, and enough room for a long weekend without checking a bag."
   }
 ];
 
@@ -557,31 +569,36 @@ function cartTotals(){
 function fireViewItemList(){
   var items = CATALOG.map(function(p){ return { product: p, quantity: 1 }; });
   var fields = buildProductFields(items);
-  fields.tealium_event = "view_item_list";
-  fields.event_name = "view_item_list";
-  fields.page_type = "product_listing";
+  fields.tealium_event = "category_view";
+  fields.event_name = "category_view";
+  fields.page_type = "category";
   tealiumTrack("link", fields);
 }
 
 function fireViewItem(product){
   var fields = buildProductFields([{ product: product, quantity: 1 }]);
-  fields.tealium_event = "view_item";
-  fields.event_name = "view_item";
-  fields.page_type = "product_detail";
+  fields.tealium_event = "product_view";
+  fields.event_name = "product_view";
+  fields.page_type = "product";
   tealiumTrack("link", fields);
 }
 
 function fireAddToCart(product, quantity){
   var fields = buildProductFields([{ product: product, quantity: quantity }]);
-  fields.tealium_event = "add_to_cart";
-  fields.event_name = "add_to_cart";
+  fields.tealium_event = "cart_add";
+  fields.event_name = "cart_add";
   tealiumTrack("link", fields);
 }
 
 function fireRemoveFromCart(product, quantity){
   var fields = buildProductFields([{ product: product, quantity: quantity }]);
-  fields.tealium_event = "remove_from_cart";
-  fields.event_name = "remove_from_cart";
+  fields.tealium_event = "cart_remove";
+  fields.event_name = "cart_remove";
+  tealiumTrack("link", fields);
+}
+
+function fireCartEmpty(){
+  var fields = { tealium_event: "cart_empty", event_name: "cart_empty" };
   tealiumTrack("link", fields);
 }
 
@@ -589,8 +606,8 @@ function fireViewCart(){
   if (!cart.length) return;
   var fields = buildProductFields(cart);
   var t = cartTotals();
-  fields.tealium_event = "view_cart";
-  fields.event_name = "view_cart";
+  fields.tealium_event = "cart_view";
+  fields.event_name = "cart_view";
   fields.order_subtotal = money(t.subtotal);
   fields.page_type = "cart";
   tealiumTrack("link", fields);
@@ -599,8 +616,8 @@ function fireViewCart(){
 function fireBeginCheckout(){
   var fields = buildProductFields(cart);
   var t = cartTotals();
-  fields.tealium_event = "begin_checkout";
-  fields.event_name = "begin_checkout";
+  fields.tealium_event = "checkout";
+  fields.event_name = "checkout";
   fields.order_subtotal = money(t.subtotal);
   fields.order_shipping = money(t.shipping);
   fields.order_tax = money(t.tax);
@@ -632,7 +649,7 @@ function firePurchase(orderId, couponCode, couponDiscount){
   fields.customer_zip = document.getElementById("ckZip").value;
   fields.customer_country = document.getElementById("ckCountry").value;
   fields.customer_type = "guest";
-  fields.page_type = "order_confirmation";
+  fields.page_type = "purchase";
   tealiumTrack("view", fields);
 }
 
@@ -704,6 +721,7 @@ function removeFromCart(productId){
   updateCartCount();
   renderCartDrawer();
   fireRemoveFromCart(item.product, item.quantity);
+  if (!cart.length) fireCartEmpty();
 }
 
 function changeQty(productId, delta){
@@ -729,7 +747,7 @@ function renderCartDrawer(){
   var body = document.getElementById("cartBody");
   var footer = document.getElementById("cartFooter");
   if (!cart.length){
-    body.innerHTML = '<div class="empty-state">Your cart is empty.<br>Add a product to see the <code>add_to_cart</code> event fire.</div>';
+    body.innerHTML = '<div class="empty-state">Your cart is empty.<br>Add a product to see the <code>cart_add</code> event fire.</div>';
     footer.style.display = "none";
     return;
   }
@@ -844,7 +862,7 @@ function renderDebugPanel(){
 renderCatalog();
 updateCartCount();
 // Initial page view — fires once utag_data (page-level) is fully set.
-tealiumTrack("view", { tealium_event: "page_view", event_name: "page_view", page_type: "product_listing" });
+tealiumTrack("view", { tealium_event: "page_view", event_name: "page_view", page_type: "generic" });
 fireViewItemList();
 </script>
 </body>
